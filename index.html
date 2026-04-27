@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>birdle</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg:        #141412;
+            --surface:   #1d1c19;
+            --surface2:  #252420;
+            --surface3:  #2e2c27;
+            --border:    #38352e;
+            --border2:   #4a4640;
+            --text:      #e8e0d0;
+            --text2:     #a89f8c;
+            --text3:     #6b6459;
+            --accent:    #7a9e80;
+            --accent2:   #5c7d62;
+            --accent3:   #3d5c43;
+            --correct:   #4e7a58;
+            --correct-bg:#2a4430;
+            --correct-bd:#6a9e74;
+            --wrong:     #7a4a3e;
+            --wrong-bg:  #3d2320;
+            --wrong-bd:  #9e6a5c;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 32px 16px 48px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 860px;
+            width: 100%;
+        }
+
+        /* ── HEADER ── */
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-family: 'Lora', Georgia, serif;
+            font-size: 2.8rem;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--text);
+            letter-spacing: -0.5px;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.78rem;
+            color: var(--text3);
+            letter-spacing: 0.4px;
+            font-style: italic;
+        }
+
+        .mode-toggle {
+            margin-top: 16px;
+        }
+
+        #mode-btn {
+            background: none;
+            border: 1px solid var(--border2);
+            color: var(--text2);
+            padding: 5px 18px;
+            border-radius: 40px;
+            font-size: 0.72rem;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            letter-spacing: 0.3px;
+            transition: all 0.2s;
+        }
+        #mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+        #mode-btn.practice { border-color: var(--accent2); color: var(--accent); }
+
+        /* ── BIRD PREVIEW ── */
+        .bird-preview-container {
+            margin: 20px auto 0;
+            width: 280px;
+            height: 200px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #bird-preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: blur(18px);
+            transform: scale(1.12);
+            transition: filter 0.55s ease;
+            display: none;
+        }
+
+        .bird-preview-placeholder {
+            font-size: 2.2rem;
+            color: var(--border2);
+            font-family: 'Lora', serif;
+        }
+
+        /* ── INFO BAR ── */
+        .game-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 60px;
+            padding: 8px 8px 8px 20px;
+            margin: 22px 0;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .stats-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: baseline;
+            gap: 7px;
+        }
+
+        .info-item .label {
+            font-size: 0.65rem;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+        }
+
+        .info-item .value {
+            font-family: 'Lora', serif;
+            font-size: 1.05rem;
+            color: var(--text);
+        }
+
+        #play-again-btn {
+            background: none;
+            border: 1px solid var(--border2);
+            color: var(--text2);
+            padding: 7px 18px;
+            border-radius: 40px;
+            font-size: 0.72rem;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        #play-again-btn:hover { border-color: var(--accent); color: var(--text); background: var(--surface3); }
+        #play-again-btn .arrow { font-size: 0.85rem; }
+
+        /* ── GAME BOARD ── */
+        .game-board { overflow-x: auto; margin-bottom: 20px; }
+
+        .category-headers {
+            display: grid;
+            grid-template-columns: 1.7fr repeat(5, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+            padding: 0 2px;
+        }
+
+        .category-header {
+            font-family: 'Lora', serif;
+            font-size: 0.64rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--text3);
+            text-align: center;
+            padding: 6px 4px;
+        }
+
+        .guess-row {
+            display: grid;
+            grid-template-columns: 1.7fr repeat(5, 1fr);
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .category-cell {
+            padding: 10px 6px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 400;
+            background: var(--surface2);
+            color: var(--text2);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .category-cell.bird-name {
+            font-family: 'Lora', Georgia, serif;
+            font-size: 0.8rem;
+            font-style: italic;
+            color: var(--text);
+            background: var(--surface3);
+            border-color: var(--border2);
+            text-align: left;
+            padding-left: 12px;
+        }
+
+        .category-cell.correct {
+            background: var(--correct-bg);
+            border-color: var(--correct-bd);
+            color: #c8e8cc;
+        }
+
+        .category-cell.incorrect {
+            background: var(--wrong-bg);
+            border-color: var(--wrong-bd);
+            color: #e8c4bc;
+            text-decoration: line-through;
+            opacity: 0.85;
+        }
+
+        .category-cell.empty {
+            background: var(--surface);
+            border-color: var(--border);
+            color: var(--border2);
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+        }
+
+        /* ── INPUT ── */
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+            position: relative;
+        }
+
+        .autocomplete-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        #guess-input {
+            width: 100%;
+            padding: 12px 18px;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        #guess-input::placeholder { color: var(--text3); }
+        #guess-input:focus { border-color: var(--accent2); }
+
+        .autocomplete-items {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0; right: 0;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 99;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .autocomplete-item {
+            padding: 9px 16px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text2);
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+        .autocomplete-item:last-child { border-bottom: none; }
+        .autocomplete-item:hover, .autocomplete-item.highlighted { background: var(--surface3); color: var(--text); }
+
+        #submit-btn {
+            background: var(--accent3);
+            border: 1px solid var(--accent2);
+            border-radius: 50px;
+            padding: 0 28px;
+            font-size: 0.8rem;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            color: #d8edd8;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            letter-spacing: 0.3px;
+        }
+        #submit-btn:hover { background: var(--accent2); color: white; }
+
+        /* ── MESSAGE ── */
+        .message {
+            padding: 10px 18px;
+            border-radius: 50px;
+            margin-bottom: 14px;
+            font-size: 0.78rem;
+            display: none;
+            text-align: center;
+            font-style: italic;
+            color: var(--text2);
+        }
+        .message.success { background: var(--correct-bg); color: #c0dcc4; border-left: 3px solid var(--correct-bd); border-radius: 10px; }
+        .message.error   { background: var(--wrong-bg);   color: #dcc0b8; border-left: 3px solid var(--wrong-bd);   border-radius: 10px; }
+        .message.info    { background: var(--surface2);   color: var(--text2); border-left: 3px solid var(--border2); border-radius: 10px; }
+
+        /* ── LEGEND ── */
+        .legend {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+        }
+        .legend h3 {
+            font-family: 'Lora', serif;
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--text3);
+            margin-bottom: 8px;
+            letter-spacing: 0.2px;
+        }
+        .legend-items { display: flex; gap: 24px; flex-wrap: wrap; }
+        .legend-item  { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text2); }
+        .legend-box   { width: 22px; height: 22px; border-radius: 7px; }
+        .legend-box.correct   { background: var(--correct-bg); border: 1px solid var(--correct-bd); }
+        .legend-box.incorrect { background: var(--wrong-bg);   border: 1px solid var(--wrong-bd); }
+
+        /* ── BIRD LIST ── */
+        .bird-list-section { margin-bottom: 16px; }
+
+        #toggle-list-btn {
+            width: 100%;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text3);
+            padding: 9px;
+            border-radius: 50px;
+            font-size: 0.72rem;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        #toggle-list-btn:hover { border-color: var(--border2); color: var(--text2); }
+
+        .bird-list {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            margin-top: 10px;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+        .bird-list.hidden { display: none; }
+        .bird-list h3 { font-family: 'Lora', serif; font-size: 0.85rem; color: var(--text2); margin-bottom: 10px; font-style: italic; }
+
+        .bird-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; color: var(--text2); }
+        .bird-table th { color: var(--text3); padding: 6px 5px; font-weight: 500; text-align: left; border-bottom: 1px solid var(--border); }
+        .bird-table td { padding: 7px 5px; border-bottom: 1px solid var(--border); }
+        .bird-table tbody tr:hover { background: var(--surface2); }
+
+        /* ── CONTROLS ── */
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        .controls button {
+            flex: 1;
+            min-width: 80px;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text3);
+            border-radius: 50px;
+            padding: 7px 12px;
+            font-size: 0.7rem;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .controls button:hover { border-color: var(--border2); color: var(--text2); background: var(--surface2); }
+
+        footer {
+            text-align: center;
+            font-size: 0.62rem;
+            color: var(--text3);
+            margin-top: 20px;
+            font-style: italic;
+            letter-spacing: 0.3px;
+        }
+
+        /* ── MODALS ── */
+        .modal, .win-popup {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+        }
+        .modal.hidden, .win-popup.hidden { display: none; }
+
+        .modal-content, .win-popup-content {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 24px;
+            padding: 28px 26px;
+            max-width: 480px;
+            width: 90%;
+            max-height: 82vh;
+            overflow-y: auto;
+            color: var(--text);
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2, .win-popup-content h2 {
+            font-family: 'Lora', serif;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--text);
+            margin-bottom: 14px;
+            font-size: 1.4rem;
+        }
+
+        .close {
+            position: absolute;
+            top: 16px; right: 20px;
+            font-size: 22px;
+            color: var(--text3);
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .close:hover { color: var(--text); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .stat-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value {
+            font-family: 'Lora', serif;
+            font-size: 2rem;
+            color: var(--accent);
+            display: block;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text3);
+            margin-top: 4px;
+        }
+
+        .help-content p { font-size: 0.82rem; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
+        .help-content h3 { font-family: 'Lora', serif; font-size: 0.9rem; color: var(--text2); margin: 14px 0 6px; font-style: italic; }
+
+        /* win popup */
+        .win-popup-inner { text-align: center; }
+        .win-label { font-size: 0.8rem; color: var(--text3); font-style: italic; margin-bottom: 6px; }
+        .win-popup-content h2 { font-size: 1.9rem; margin-bottom: 4px; }
+        #win-bird-img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 16px; margin: 12px 0 8px; display: none; }
+        #win-guess-count { font-size: 0.78rem; color: var(--text3); font-style: italic; }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 640px) {
+            h1 { font-size: 2.2rem; }
+            .category-headers, .guess-row { grid-template-columns: 1.5fr repeat(5, 0.85fr); gap: 4px; }
+            .category-header { font-size: 0.56rem; }
+            .category-cell { padding: 8px 3px; font-size: 0.68rem; }
+            .bird-preview-container { width: 220px; height: 160px; }
+            .controls { gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>birdle</h1>
+        <p class="subtitle">günlük bir kuş bulmacası</p>
+        <div class="mode-toggle">
+            <button id="mode-btn" onclick="toggleMode()">alıştırma modu</button>
+        </div>
+        <div id="bird-preview-container" class="bird-preview-container">
+            <img id="bird-preview-img" alt="gizemli kuş">
+            <div id="bird-preview-placeholder" class="bird-preview-placeholder">?</div>
+        </div>
+    </header>
+
+    <div class="game-info">
+        <div class="stats-group">
+            <div class="info-item">
+                <span class="label">tahminler</span>
+                <span id="guess-count" class="value">0/6</span>
+            </div>
+            <div class="info-item">
+                <span class="label">kuşlar</span>
+                <span id="bird-count" class="value">0</span>
+            </div>
+        </div>
+        <button id="play-again-btn" onclick="startNewPracticeGame()">tekrar oyna <span class="arrow">↺</span></button>
+    </div>
+
+    <div id="game-board" class="game-board">
+        <div class="category-headers">
+            <div class="category-header">kuş</div>
+            <div class="category-header">tür</div>
+            <div class="category-header">renk</div>
+            <div class="category-header">boyut</div>
+            <div class="category-header">habitat</div>
+            <div class="category-header">beslenme</div>
+        </div>
+    </div>
+
+    <div class="input-section">
+        <div class="autocomplete-wrapper">
+            <input type="text" id="guess-input" placeholder="bir kuş adı yazmaya başlayın…" autocomplete="off">
+            <div id="autocomplete-list" class="autocomplete-items"></div>
+        </div>
+        <button id="submit-btn" onclick="submitGuess()">tahmin et →</button>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="legend">
+        <h3>tabloyu okuma</h3>
+        <div class="legend-items">
+            <div class="legend-item"><div class="legend-box correct"></div><span>tam eşleşme</span></div>
+            <div class="legend-item"><div class="legend-box incorrect"></div><span>eşleşme yok</span></div>
+        </div>
+    </div>
+
+    <div class="bird-list-section">
+        <button id="toggle-list-btn" onclick="toggleBirdList()">tüm kuşları gör</button>
+        <div id="bird-list" class="bird-list hidden"></div>
+    </div>
+
+    <div class="controls">
+        <button onclick="showStats()">istatistikler</button>
+        <button onclick="showHelp()">nasıl oynanır</button>
+        <button onclick="showTypesGuide()">kuş türleri</button>
+        <button onclick="showAnswer()">cevabı gör</button>
+    </div>
+
+    <footer>her gün yeni bir kuş · her yanlış tahmin ipucu verir</footer>
+</div>
+
+<!-- modal -->
+<div id="modal" class="modal hidden">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<!-- win popup -->
+<div id="win-popup" class="win-popup hidden">
+    <div class="win-popup-content">
+        <span class="close" onclick="closeWinPopup()">&times;</span>
+        <div class="win-popup-inner">
+            <p class="win-label">bildiniz!</p>
+            <h2 id="win-bird-name"></h2>
+            <img id="win-bird-img" alt="kuş fotoğrafı">
+            <p id="win-guess-count"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── DATABASE ──────────────────────────────────────────────────────────────
+const BIRD_TYPES = {
+    RAPTOR:'Yırtıcı', WATERFOWL:'Su Kuşu', SEABIRD:'Deniz Kuşu', GAMEBIRD:'Av Kuşu',
+    FLIGHTLESS:'Uçamayan', PASSERINE:'Ötücü', NEAR_PASSERINE:'Ötücüye Yakın',
+    WADING_BIRD:'Sulak Alan Kuşu', PARROT:'Papağan'
+};
+const BIRD_DATABASE = [
+    {name:'Devekuşu',type:BIRD_TYPES.FLIGHTLESS,color:'Siyah',size:'Devasa',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Emu',type:BIRD_TYPES.FLIGHTLESS,color:'Kahverengi',size:'Devasa',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Kivi',type:BIRD_TYPES.FLIGHTLESS,color:'Kahverengi',size:'Küçük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Penguen',type:BIRD_TYPES.FLIGHTLESS,color:'Siyah',size:'Orta',habitat:'Kıyı',diet:'Etçil'},
+    {name:'İmparator Penguen',type:BIRD_TYPES.FLIGHTLESS,color:'Siyah',size:'Büyük',habitat:'Kutup',diet:'Etçil'},
+    {name:'Dodo',type:BIRD_TYPES.FLIGHTLESS,color:'Gri',size:'Büyük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Albatros',type:BIRD_TYPES.SEABIRD,color:'Beyaz',size:'Devasa',habitat:'Okyanus',diet:'Etçil'},
+    {name:'Fırtınakuşu',type:BIRD_TYPES.SEABIRD,color:'Beyaz',size:'Küçük',habitat:'Okyanus',diet:'Etçil'},
+    {name:'Sümsük',type:BIRD_TYPES.SEABIRD,color:'Beyaz',size:'Büyük',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Fregat Kuşu',type:BIRD_TYPES.SEABIRD,color:'Siyah',size:'Büyük',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Martı',type:BIRD_TYPES.SEABIRD,color:'Beyaz',size:'Küçük',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Gümüş Martı',type:BIRD_TYPES.SEABIRD,color:'Beyaz',size:'Orta',habitat:'Kıyı',diet:'Hepçil'},
+    {name:'Puffin',type:BIRD_TYPES.SEABIRD,color:'Siyah',size:'Küçük',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Dalgıç Kuşu',type:BIRD_TYPES.SEABIRD,color:'Çok Renkli',size:'Orta',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Pelikan',type:BIRD_TYPES.WATERFOWL,color:'Beyaz',size:'Devasa',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Kuğu',type:BIRD_TYPES.WATERFOWL,color:'Beyaz',size:'Büyük',habitat:'Sulak Alan',diet:'Otçul'},
+    {name:'Kaz',type:BIRD_TYPES.WATERFOWL,color:'Beyaz',size:'Orta',habitat:'Sulak Alan',diet:'Otçul'},
+    {name:'Yeşilbaş',type:BIRD_TYPES.WATERFOWL,color:'Çok Renkli',size:'Orta',habitat:'Sulak Alan',diet:'Hepçil'},
+    {name:'Orman Ördeği',type:BIRD_TYPES.WATERFOWL,color:'Çok Renkli',size:'Küçük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Puhu Ördeği',type:BIRD_TYPES.WATERFOWL,color:'Çok Renkli',size:'Orta',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Kılkuyruk',type:BIRD_TYPES.WATERFOWL,color:'Kahverengi',size:'Orta',habitat:'Sulak Alan',diet:'Hepçil'},
+    {name:'Nene',type:BIRD_TYPES.WATERFOWL,color:'Kahverengi',size:'Orta',habitat:'Otlak',diet:'Otçul'},
+    {name:'Turna',type:BIRD_TYPES.WADING_BIRD,color:'Beyaz',size:'Büyük',habitat:'Sulak Alan',diet:'Hepçil'},
+    {name:'Leylek',type:BIRD_TYPES.WADING_BIRD,color:'Beyaz',size:'Büyük',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Aynak',type:BIRD_TYPES.WADING_BIRD,color:'Kırmızı',size:'Orta',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Kaşıkçı',type:BIRD_TYPES.WADING_BIRD,color:'Beyaz',size:'Orta',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Flamingo',type:BIRD_TYPES.WADING_BIRD,color:'Çok Renkli',size:'Orta',habitat:'Sulak Alan',diet:'Hepçil'},
+    {name:'Pabuç Gagalı',type:BIRD_TYPES.WADING_BIRD,color:'Gri',size:'Devasa',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Balıkçıl',type:BIRD_TYPES.WADING_BIRD,color:'Gri',size:'Büyük',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Uzunbacak',type:BIRD_TYPES.WADING_BIRD,color:'Siyah',size:'Küçük',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Yağmurcun',type:BIRD_TYPES.WADING_BIRD,color:'Çok Renkli',size:'Küçük',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Kızkuşu',type:BIRD_TYPES.WADING_BIRD,color:'Yeşil',size:'Küçük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Düdükçün',type:BIRD_TYPES.WADING_BIRD,color:'Kahverengi',size:'Minik',habitat:'Kıyı',diet:'Etçil'},
+    {name:'Deniz Düdükçünü',type:BIRD_TYPES.WADING_BIRD,color:'Gri',size:'Minik',habitat:'Okyanus',diet:'Hepçil'},
+    {name:'Tarçın Balaban',type:BIRD_TYPES.WADING_BIRD,color:'Turuncu',size:'Orta',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Kondor',type:BIRD_TYPES.RAPTOR,color:'Siyah',size:'Devasa',habitat:'Dağ',diet:'Etçil'},
+    {name:'Akbaba',type:BIRD_TYPES.RAPTOR,color:'Kahverengi',size:'Devasa',habitat:'Otlak',diet:'Etçil'},
+    {name:'Kartal',type:BIRD_TYPES.RAPTOR,color:'Çok Renkli',size:'Büyük',habitat:'Dağ',diet:'Etçil'},
+    {name:'Kel Kartal',type:BIRD_TYPES.RAPTOR,color:'Çok Renkli',size:'Büyük',habitat:'Orman',diet:'Etçil'},
+    {name:'Şahin',type:BIRD_TYPES.RAPTOR,color:'Kahverengi',size:'Büyük',habitat:'Otlak',diet:'Etçil'},
+    {name:'Doğan',type:BIRD_TYPES.RAPTOR,color:'Gri',size:'Orta',habitat:'Çöl',diet:'Etçil'},
+    {name:'Tavşancıl',type:BIRD_TYPES.RAPTOR,color:'Kahverengi',size:'Orta',habitat:'Otlak',diet:'Etçil'},
+    {name:'Baykuş',type:BIRD_TYPES.RAPTOR,color:'Kahverengi',size:'Büyük',habitat:'Orman',diet:'Etçil'},
+    {name:'Hindi',type:BIRD_TYPES.GAMEBIRD,color:'Çok Renkli',size:'Büyük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Tavuk',type:BIRD_TYPES.GAMEBIRD,color:'Kahverengi',size:'Orta',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Bıldırcın',type:BIRD_TYPES.GAMEBIRD,color:'Kahverengi',size:'Küçük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Tavus Kuşu',type:BIRD_TYPES.GAMEBIRD,color:'Çok Renkli',size:'Orta',habitat:'Orman',diet:'Hepçil'},
+    {name:'Orman Horozu',type:BIRD_TYPES.GAMEBIRD,color:'Kahverengi',size:'Büyük',habitat:'Orman',diet:'Otçul'},
+    {name:'Tragopan',type:BIRD_TYPES.GAMEBIRD,color:'Çok Renkli',size:'Orta',habitat:'Dağ',diet:'Otçul'},
+    {name:'Toy',type:BIRD_TYPES.GAMEBIRD,color:'Kahverengi',size:'Büyük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Papağan',type:BIRD_TYPES.PARROT,color:'Çok Renkli',size:'Orta',habitat:'Yağmur Ormanı',diet:'Otçul'},
+    {name:'Makav',type:BIRD_TYPES.PARROT,color:'Çok Renkli',size:'Büyük',habitat:'Yağmur Ormanı',diet:'Otçul'},
+    {name:'Muhabbet Kuşu',type:BIRD_TYPES.PARROT,color:'Yeşil',size:'Küçük',habitat:'Yağmur Ormanı',diet:'Otçul'},
+    {name:'Kakapo',type:BIRD_TYPES.PARROT,color:'Yeşil',size:'Orta',habitat:'Orman',diet:'Otçul'},
+    {name:'Sinek Kuşu',type:BIRD_TYPES.NEAR_PASSERINE,color:'Çok Renkli',size:'Minik',habitat:'Yağmur Ormanı',diet:'Otçul'},
+    {name:'Yalıçapkını',type:BIRD_TYPES.NEAR_PASSERINE,color:'Mavi',size:'Küçük',habitat:'Sulak Alan',diet:'Etçil'},
+    {name:'Guguk',type:BIRD_TYPES.NEAR_PASSERINE,color:'Gri',size:'Orta',habitat:'Orman',diet:'Etçil'},
+    {name:'Yolgeçen',type:BIRD_TYPES.NEAR_PASSERINE,color:'Kahverengi',size:'Orta',habitat:'Çöl',diet:'Etçil'},
+    {name:'Boynuzgaga',type:BIRD_TYPES.NEAR_PASSERINE,color:'Siyah',size:'Büyük',habitat:'Yağmur Ormanı',diet:'Hepçil'},
+    {name:'Tukan',type:BIRD_TYPES.NEAR_PASSERINE,color:'Siyah',size:'Büyük',habitat:'Yağmur Ormanı',diet:'Otçul'},
+    {name:'Ağaçkakan',type:BIRD_TYPES.NEAR_PASSERINE,color:'Siyah',size:'Büyük',habitat:'Orman',diet:'Etçil'},
+    {name:'İbibik',type:BIRD_TYPES.NEAR_PASSERINE,color:'Kahverengi',size:'Küçük',habitat:'Otlak',diet:'Etçil'},
+    {name:'Serçe',type:BIRD_TYPES.PASSERINE,color:'Kahverengi',size:'Küçük',habitat:'Şehir',diet:'Hepçil'},
+    {name:'İspinoz',type:BIRD_TYPES.PASSERINE,color:'Çok Renkli',size:'Küçük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Kar İspinozu',type:BIRD_TYPES.PASSERINE,color:'Beyaz',size:'Küçük',habitat:'Dağ',diet:'Hepçil'},
+    {name:'Karga',type:BIRD_TYPES.PASSERINE,color:'Siyah',size:'Orta',habitat:'Şehir',diet:'Hepçil'},
+    {name:'Saksağan',type:BIRD_TYPES.PASSERINE,color:'Çok Renkli',size:'Orta',habitat:'Şehir',diet:'Hepçil'},
+    {name:'Kuzgun',type:BIRD_TYPES.PASSERINE,color:'Siyah',size:'Büyük',habitat:'Dağ',diet:'Hepçil'},
+    {name:'Kızılgerdan',type:BIRD_TYPES.PASSERINE,color:'Kahverengi',size:'Küçük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Bülbül',type:BIRD_TYPES.PASSERINE,color:'Kahverengi',size:'Küçük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Ötleğen',type:BIRD_TYPES.PASSERINE,color:'Gri',size:'Minik',habitat:'Sulak Alan',diet:'Hepçil'},
+    {name:'Mavi Alakarga',type:BIRD_TYPES.PASSERINE,color:'Mavi',size:'Orta',habitat:'Orman',diet:'Hepçil'},
+    {name:'Büyük Baştankara',type:BIRD_TYPES.PASSERINE,color:'Çok Renkli',size:'Küçük',habitat:'Orman',diet:'Hepçil'},
+    {name:'Kanarya',type:BIRD_TYPES.PASSERINE,color:'Sarı',size:'Küçük',habitat:'Otlak',diet:'Hepçil'},
+    {name:'Taklitçi Kuş',type:BIRD_TYPES.PASSERINE,color:'Gri',size:'Küçük',habitat:'Şehir',diet:'Hepçil'},
+    {name:'Sığırcık',type:BIRD_TYPES.PASSERINE,color:'Siyah',size:'Küçük',habitat:'Şehir',diet:'Hepçil'},
+    {name:'Güvercin',type:BIRD_TYPES.NEAR_PASSERINE,color:'Gri',size:'Orta',habitat:'Şehir',diet:'Hepçil'},
+    {name:'Kumru',type:BIRD_TYPES.NEAR_PASSERINE,color:'Gri',size:'Küçük',habitat:'Şehir',diet:'Otçul'},
+    {name:'And Horozu',type:BIRD_TYPES.PASSERINE,color:'Kırmızı',size:'Orta',habitat:'Yağmur Ormanı',diet:'Hepçil'},
+];
+
+const BIRD_WIKI_TITLES = {
+    'Devekuşu':'Common ostrich','Emu':'Emu','Kivi':'Kiwi (bird)','Penguen':'Little penguin',
+    'İmparator Penguen':'Emperor penguin','Dodo':'Dodo','Albatros':'Wandering albatross',
+    'Fırtınakuşu':'Northern fulmar','Sümsük':'Northern gannet','Fregat Kuşu':'Magnificent frigatebird',
+    'Martı':'European herring gull','Gümüş Martı':'Laughing gull','Puffin':'Atlantic puffin',
+    'Dalgıç Kuşu':'Common loon','Pelikan':'American white pelican','Kuğu':'Mute swan',
+    'Kaz':'Canada goose','Yeşilbaş':'Mallard','Orman Ördeği':'Wood duck','Puhu Ördeği':'Common eider',
+    'Kılkuyruk':'Northern pintail','Nene':'Nene (bird)','Turna':'Common crane','Leylek':'White stork',
+    'Aynak':'Scarlet ibis','Kaşıkçı':'Roseate spoonbill','Flamingo':'Greater flamingo',
+    'Pabuç Gagalı':'Shoebill','Balıkçıl':'Grey heron','Uzunbacak':'Black-winged stilt','Yağmurcun':'Golden plover',
+    'Kızkuşu':'Northern lapwing','Düdükçün':'Common sandpiper','Deniz Düdükçünü':'Red-necked phalarope',
+    'Tarçın Balaban':'Cinnamon bittern','Kondor':'Andean condor','Akbaba':'Griffon vulture',
+    'Kartal':'Golden eagle','Kel Kartal':'Bald eagle','Şahin':'Red-tailed hawk',
+    'Doğan':'Peregrine falcon','Tavşancıl':'Hen harrier','Baykuş':'Barn owl','Hindi':'Wild turkey',
+    'Tavuk':'Chicken','Bıldırcın':'Common quail','Tavus Kuşu':'Indian peafowl',
+    'Orman Horozu':'Western capercaillie','Tragopan':'Satyr tragopan','Toy':'Great bustard',
+    'Papağan':'African grey parrot','Makav':'Scarlet macaw','Muhabbet Kuşu':'Budgerigar','Kakapo':'Kakapo',
+    'Sinek Kuşu':'Ruby-throated hummingbird','Yalıçapkını':'Common kingfisher','Guguk':'Common cuckoo',
+    'Yolgeçen':'Greater roadrunner','Boynuzgaga':'Southern yellow-billed hornbill','Tukan':'Toco toucan',
+    'Ağaçkakan':'Great spotted woodpecker','İbibik':'Eurasian hoopoe','Serçe':'House sparrow',
+    'İspinoz':'Zebra finch','Kar İspinozu':'White-rumped snowfinch','Karga':'Carrion crow',
+    'Saksağan':'Eurasian magpie','Kuzgun':'Common raven','Kızılgerdan':'European robin',
+    'Bülbül':'Common nightingale','Ötleğen':'Garden warbler','Mavi Alakarga':'Blue jay',
+    'Büyük Baştankara':'Great tit','Kanarya':'Atlantic canary','Taklitçi Kuş':'Northern mockingbird',
+    'Sığırcık':'Common starling','Güvercin':'Rock dove','Kumru':'Mourning dove',
+    'And Horozu':'Andean cock-of-the-rock',
+};
+
+// ── STATE ────────────────────────────────────────────────────────────────
+let targetBird = null, guesses = [], maxGuesses = 6, gameOver = false, practiceMode = false;
+const BLUR_LEVELS = { 0:18, 1:13, 2:8, 3:4, 4:1.5, 5:0 };
+
+function getDailyBird() {
+    const s = new Date().toISOString().split('T')[0];
+    let h = 0; for (let i = 0; i < s.length; i++) h = ((h<<5)-h)+s.charCodeAt(i), h&=h;
+    return BIRD_DATABASE[Math.abs(h) % BIRD_DATABASE.length];
+}
+function findBirdByName(n) { return BIRD_DATABASE.find(b => b.name.toLowerCase() === n.toLowerCase()); }
+function getAllBirdNames() { return [...new Set(BIRD_DATABASE.map(b => b.name))].sort(); }
+function countCorrectCategories(gb) {
+    return [gb.type===targetBird.type, gb.color===targetBird.color, gb.size===targetBird.size,
+            gb.habitat===targetBird.habitat, gb.diet===targetBird.diet].filter(Boolean).length;
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+window.onload = () => {
+    practiceMode = localStorage.getItem('birdlePracticeMode') === 'true';
+    updateModeButton();
+    targetBird = practiceMode ? BIRD_DATABASE[Math.floor(Math.random()*BIRD_DATABASE.length)] : getDailyBird();
+    renderBoard();
+    initBirdPreview();
+    document.getElementById('bird-count').textContent = BIRD_DATABASE.length;
+    setupAutocomplete();
+    populateBirdList();
+    if (!practiceMode) loadGameState();
+    document.getElementById('guess-input').addEventListener('keypress', e => { if (e.key === 'Enter') submitGuess(); });
+    document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
+    document.getElementById('win-popup').addEventListener('click', e => { if (e.target === document.getElementById('win-popup')) closeWinPopup(); });
+};
+
+function toggleMode() {
+    practiceMode = !practiceMode;
+    localStorage.setItem('birdlePracticeMode', practiceMode);
+    guesses = []; gameOver = false;
+    targetBird = practiceMode ? BIRD_DATABASE[Math.floor(Math.random()*BIRD_DATABASE.length)] : getDailyBird();
+    if (!practiceMode) loadGameState();
+    updateModeButton(); renderBoard(); updateGuessCount(); initBirdPreview();
+    showMessage(practiceMode ? 'alıştırma modu — istediğiniz kadar tur' : 'günlük kuşa geri döndünüz', 'info');
+}
+
+function updateModeButton() {
+    const btn = document.getElementById('mode-btn');
+    btn.textContent = practiceMode ? 'günlük mod' : 'alıştırma modu';
+    btn.classList.toggle('practice', practiceMode);
+}
+
+// ── GUESS ────────────────────────────────────────────────────────────────
+function submitGuess() {
+    if (gameOver) { showMessage('oyun bitti — yeni bir tane dene', 'info'); return; }
+    const input = document.getElementById('guess-input');
+    const name = input.value.trim();
+    if (!name) { showMessage('önce bir kuş adı yaz', 'error'); return; }
+    const bird = findBirdByName(name);
+    if (!bird) { showMessage(`"${name}" kayıtlarımızda yok`, 'error'); return; }
+    if (guesses.some(g => g.name.toLowerCase() === name.toLowerCase())) { showMessage('bunu zaten denediniz', 'error'); return; }
+    guesses.push(bird);
+    input.value = '';
+    document.getElementById('autocomplete-list').innerHTML = '';
+    renderBoard(); updateGuessCount(); saveGameState(); updateBirdPreviewBlur();
+    if (bird.name === targetBird.name) {
+        gameOver = true;
+        const img = document.getElementById('bird-preview-img');
+        if (img) { img.style.transition = 'filter 0.8s ease'; img.style.filter = 'blur(0px)'; }
+        showWinPopup(targetBird.name);
+        updateStats(true, guesses.length);
+    } else if (guesses.length >= maxGuesses) {
+        gameOver = true;
+        showMessage(`bugünkü kuş ${targetBird.name} idi. yarın daha iyi şanslar`, 'error');
+        updateStats(false, guesses.length);
+    } else {
+        const n = countCorrectCategories(bird);
+        showMessage(`${n}/5 kategori eşleşti — devam et`, 'info');
+    }
+}
+
+// ── BOARD ────────────────────────────────────────────────────────────────
+function renderBoard() {
+    const board = document.getElementById('game-board');
+    board.innerHTML = `<div class="category-headers">
+        <div class="category-header">kuş</div>
+        <div class="category-header">tür</div>
+        <div class="category-header">renk</div>
+        <div class="category-header">boyut</div>
+        <div class="category-header">habitat</div>
+        <div class="category-header">beslenme</div>
+    </div>`;
+    guesses.forEach(g => {
+        const row = document.createElement('div'); row.className = 'guess-row';
+        row.innerHTML = `<div class="category-cell bird-name">${g.name}</div>
+            <div class="category-cell ${g.type===targetBird.type?'correct':'incorrect'}">${g.type}</div>
+            <div class="category-cell ${g.color===targetBird.color?'correct':'incorrect'}">${g.color}</div>
+            <div class="category-cell ${g.size===targetBird.size?'correct':'incorrect'}">${g.size}</div>
+            <div class="category-cell ${g.habitat===targetBird.habitat?'correct':'incorrect'}">${g.habitat}</div>
+            <div class="category-cell ${g.diet===targetBird.diet?'correct':'incorrect'}">${g.diet}</div>`;
+        board.appendChild(row);
+    });
+    for (let i = guesses.length; i < maxGuesses; i++) {
+        const row = document.createElement('div'); row.className = 'guess-row empty-row';
+        for (let j = 0; j < 6; j++) { const c = document.createElement('div'); c.className = 'category-cell empty'; c.textContent = '·'; row.appendChild(c); }
+        board.appendChild(row);
+    }
+}
+
+function updateGuessCount() { document.getElementById('guess-count').textContent = `${guesses.length}/${maxGuesses}`; }
+
+function showMessage(txt, type) {
+    const el = document.getElementById('message');
+    el.textContent = txt; el.className = `message ${type}`; el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3600);
+}
+
+// ── AUTOCOMPLETE ─────────────────────────────────────────────────────────
+function setupAutocomplete() {
+    const input = document.getElementById('guess-input');
+    const list = document.getElementById('autocomplete-list');
+    let highlighted = -1;
+
+    input.addEventListener('input', () => {
+        const val = input.value.toLowerCase();
+        list.innerHTML = ''; highlighted = -1;
+        if (!val) return;
+        const matches = getAllBirdNames().filter(n => n.toLowerCase().includes(val)).slice(0, 8);
+        matches.forEach((name, i) => {
+            const div = document.createElement('div');
+            div.className = 'autocomplete-item';
+            div.textContent = name;
+            div.addEventListener('click', () => { input.value = name; list.innerHTML = ''; highlighted = -1; });
+            list.appendChild(div);
+        });
+    });
+
+    input.addEventListener('keydown', e => {
+        const items = list.querySelectorAll('.autocomplete-item');
+        if (e.key === 'ArrowDown') {
+            highlighted = Math.min(highlighted + 1, items.length - 1);
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === highlighted));
+            e.preventDefault();
+        } else if (e.key === 'ArrowUp') {
+            highlighted = Math.max(highlighted - 1, -1);
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === highlighted));
+            e.preventDefault();
+        } else if (e.key === 'Enter') {
+            if (items.length === 1) {
+                // single match — auto-fill
+                input.value = items[0].textContent;
+                list.innerHTML = ''; highlighted = -1;
+            } else if (highlighted >= 0 && items[highlighted]) {
+                input.value = items[highlighted].textContent;
+                list.innerHTML = ''; highlighted = -1;
+            } else {
+                submitGuess();
+            }
+        } else if (e.key === 'Escape') {
+            list.innerHTML = ''; highlighted = -1;
+        }
+    });
+
+    document.addEventListener('click', e => { if (e.target !== input) { list.innerHTML = ''; highlighted = -1; } });
+}
+
+// ── BIRD LIST ────────────────────────────────────────────────────────────
+function populateBirdList() {
+    const el = document.getElementById('bird-list');
+    let html = '<h3>veritabanındaki tüm kuşlar</h3><table class="bird-table"><thead><tr><th>İsim</th><th>Tür</th><th>Renk</th><th>Boyut</th><th>Habitat</th><th>Beslenme</th></tr></thead><tbody>';
+    [...BIRD_DATABASE].sort((a,b) => a.name.localeCompare(b.name)).forEach(b => {
+        html += `<tr><td><strong>${b.name}</strong></td><td>${b.type}</td><td>${b.color}</td><td>${b.size}</td><td>${b.habitat}</td><td>${b.diet}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+}
+
+function toggleBirdList() {
+    const el = document.getElementById('bird-list');
+    const btn = document.getElementById('toggle-list-btn');
+    el.classList.toggle('hidden');
+    btn.textContent = el.classList.contains('hidden') ? 'tüm kuşları gör' : 'listeyi gizle';
+}
+
+// ── BIRD PREVIEW ─────────────────────────────────────────────────────────
+async function fetchBirdImage(name) {
+    try {
+        const title = BIRD_WIKI_TITLES[name] || name;
+        const url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&format=json&pithumbsize=600&origin=*`;
+        const res = await fetch(url); if (!res.ok) return null;
+        const data = await res.json();
+        const page = Object.values(data.query.pages)[0];
+        return page.thumbnail ? page.thumbnail.source : null;
+    } catch { return null; }
+}
+
+async function initBirdPreview() {
+    const img = document.getElementById('bird-preview-img');
+    const ph  = document.getElementById('bird-preview-placeholder');
+    img.style.display = 'none'; ph.style.display = 'block';
+    img.style.filter = `blur(${BLUR_LEVELS[0]}px)`;
+    const url = await fetchBirdImage(targetBird.name);
+    if (url) {
+        img.onload = () => updateBirdPreviewBlur();
+        img.src = url; img.style.display = 'block'; ph.style.display = 'none';
+    }
+}
+
+function updateBirdPreviewBlur() {
+    const img = document.getElementById('bird-preview-img'); if (!img) return;
+    const best = guesses.reduce((b, g) => Math.max(b, countCorrectCategories(g)), 0);
+    img.style.transition = 'filter 0.55s ease';
+    img.style.filter = `blur(${BLUR_LEVELS[best] ?? 18}px)`;
+}
+
+// ── WIN POPUP ────────────────────────────────────────────────────────────
+async function showWinPopup(name) {
+    document.getElementById('win-bird-name').textContent = name;
+    document.getElementById('win-guess-count').textContent = `${guesses.length} / ${maxGuesses} denemede bulundu`;
+    const img = document.getElementById('win-bird-img');
+    img.style.display = 'none';
+    document.getElementById('win-popup').classList.remove('hidden');
+    const url = await fetchBirdImage(name);
+    if (url) { img.src = url; img.style.display = 'block'; }
+}
+function closeWinPopup() { document.getElementById('win-popup').classList.add('hidden'); }
+
+// ── MODALS ───────────────────────────────────────────────────────────────
+function showStats() {
+    const s = JSON.parse(localStorage.getItem('birdleCategoryStats') || '{"played":0,"wins":0,"currentStreak":0,"maxStreak":0}');
+    document.getElementById('modal-body').innerHTML = `<h2>gözlemleriniz</h2>
+        <div class="stats-grid">
+            <div class="stat-item"><span class="stat-value">${s.played}</span><div class="stat-label">oynanan</div></div>
+            <div class="stat-item"><span class="stat-value">${s.wins}</span><div class="stat-label">doğru</div></div>
+            <div class="stat-item"><span class="stat-value">${s.played ? Math.round(s.wins/s.played*100) : 0}%</span><div class="stat-label">başarı</div></div>
+            <div class="stat-item"><span class="stat-value">${s.currentStreak}</span><div class="stat-label">seri</div></div>
+        </div>`;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function showHelp() {
+    document.getElementById('modal-body').innerHTML = `<h2>nasıl çalışır</h2>
+        <div class="help-content">
+            <p>Günün kuşunu altı denemede tahmin edin. Her tahmin veritabanındaki gerçek bir kuş olmalı — adını yazıp listeden seçin.</p>
+            <p>Her tahminden sonra tablo, hangi kategorilerin tam eşleştiğini (yeşil) ve eşleşmediğini (kırmızı, üstü çizili) gösterir. Bu bilgilerle hedefi daraltın.</p>
+            <h3>kategoriler</h3>
+            <p>Tür, renk, boyut, habitat ve beslenme. Tahmin başına beş ipucu.</p>
+            <p>En üstteki bulanık görüntü, en iyi tahmininiz yaklaştıkça netleşir. Her gün yeni bir kuş açılır.</p>
+        </div>`;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function showTypesGuide() {
+    document.getElementById('modal-body').innerHTML = `<h2>kuş aileleri</h2>
+        <div class="help-content">
+            <p><strong>Yırtıcı</strong> — avcılar: kartallar, şahinler, doğanlar, baykuşlar. Hız ve keskinlik için yapılmışlardır.</p>
+            <p><strong>Su Kuşu</strong> — ördekler, kazlar, kuğular. Suda yaşar, çoğu göçmendir.</p>
+            <p><strong>Deniz Kuşu</strong> — puffinler, martılar, albatroslar. Hayatlarının çoğunu açık denizde geçirirler.</p>
+            <p><strong>Sulak Alan Kuşu</strong> — balıkçıllar, flamingolar, uzunbacaklar. Uzun bacaklı, sığ su avcıları.</p>
+            <p><strong>Ötücü</strong> — tüneyen kuşlar, en büyük takım. Serçeler, kargalar, kızılgerdanlar, alakargalar.</p>
+            <p><strong>Ötücüye Yakın</strong> — yalıçapkınları, ağaçkakanlar, tukanlar. Ötücülerle akraba ama farklıdır.</p>
+            <p><strong>Papağan</strong> — papağanlar, makavlar, kakapolar. Kıvrık gagalı, çoğu tropikaldir.</p>
+            <p><strong>Av Kuşu</strong> — hindiler, bıldırcınlar, tavus kuşları. Yerde yaşar, tarih boyunca avlanmışlardır.</p>
+            <p><strong>Uçamayan</strong> — devekuşları, penguenler, kiviler. Kanatları bin yıllar içinde farklılaşmıştır.</p>
+        </div>`;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+function showAnswer() {
+    if (prompt('bekçi anahtarı:') === 'birdclub1') alert(`bugünkü kuş: ${targetBird.name}`);
+    else alert('yanlış anahtar.');
+}
+
+// ── PRACTICE ─────────────────────────────────────────────────────────────
+function startNewPracticeGame() {
+    practiceMode = true;
+    localStorage.setItem('birdlePracticeMode', 'true');
+    guesses = []; gameOver = false;
+    targetBird = BIRD_DATABASE[Math.floor(Math.random() * BIRD_DATABASE.length)];
+    updateModeButton(); renderBoard(); updateGuessCount(); initBirdPreview();
+    showMessage('yeni kuş — iyi şanslar', 'success');
+}
+
+// ── PERSISTENCE ───────────────────────────────────────────────────────────
+function saveGameState() {
+    if (practiceMode) return;
+    const today = new Date().toISOString().split('T')[0];
+    localStorage.setItem('birdleCategoryGameState', JSON.stringify({ date: today, guesses, gameOver, targetBird }));
+}
+
+function loadGameState() {
+    const today = new Date().toISOString().split('T')[0];
+    const saved = localStorage.getItem('birdleCategoryGameState');
+    if (!saved) return;
+    const state = JSON.parse(saved);
+    if (state.date === today && state.targetBird.name === targetBird.name) {
+        guesses = state.guesses; gameOver = state.gameOver;
+        renderBoard(); updateGuessCount(); updateBirdPreviewBlur();
+        if (gameOver) {
+            const won = guesses.length && guesses[guesses.length-1].name === targetBird.name;
+            showMessage(won ? `bu kuşu zaten buldunuz — ${targetBird.name}` : `bugünkü oyunu oynadınız. kuş ${targetBird.name} idi.`, won ? 'success' : 'info');
+        }
+    }
+}
+
+function updateStats(won, count) {
+    if (practiceMode) return;
+    let s = JSON.parse(localStorage.getItem('birdleCategoryStats') || '{"played":0,"wins":0,"currentStreak":0,"maxStreak":0}');
+    s.played++;
+    if (won) { s.wins++; s.currentStreak++; s.maxStreak = Math.max(s.maxStreak, s.currentStreak); }
+    else s.currentStreak = 0;
+    localStorage.setItem('birdleCategoryStats', JSON.stringify(s));
+}
+
+// global exposure
+window.submitGuess = submitGuess;
+window.toggleBirdList = toggleBirdList;
+window.showStats = showStats;
+window.showHelp = showHelp;
+window.closeModal = closeModal;
+window.toggleMode = toggleMode;
+window.showTypesGuide = showTypesGuide;
+window.closeWinPopup = closeWinPopup;
+window.showAnswer = showAnswer;
+window.startNewPracticeGame = startNewPracticeGame;
+</script>
+</body>
+</html>
